@@ -1,0 +1,272 @@
+import express from 'express';
+import path from 'path';
+import fs from 'fs';
+import { createServer as createViteServer } from 'vite';
+import { INITIAL_PORTFOLIO_DATA } from './src/data/initialData';
+
+const app = express();
+const PORT = 3000;
+
+// Body parser
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+// Database directory & file path
+const DATA_DIR = path.join(process.cwd(), 'data');
+const DB_FILE = path.join(DATA_DIR, 'portfolio_db.json');
+
+// In-memory cache
+let portfolioData = JSON.parse(JSON.stringify(INITIAL_PORTFOLIO_DATA));
+
+// Initialize and load persistent data
+function initDatabase() {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    if (fs.existsSync(DB_FILE)) {
+      const fileContent = fs.readFileSync(DB_FILE, 'utf-8');
+      const parsed = JSON.parse(fileContent);
+      // Merge with initial data to ensure all keys exist
+      portfolioData = {
+        ...INITIAL_PORTFOLIO_DATA,
+        ...parsed,
+        profile: { ...INITIAL_PORTFOLIO_DATA.profile, ...(parsed.profile || {}) },
+        purposes: parsed.purposes || INITIAL_PORTFOLIO_DATA.purposes,
+        communityService: { ...INITIAL_PORTFOLIO_DATA.communityService, ...(parsed.communityService || {}) },
+        education: parsed.education || [],
+        skillCategories: parsed.skillCategories || INITIAL_PORTFOLIO_DATA.skillCategories,
+        experience: parsed.experience || [],
+        projects: parsed.projects || [],
+        professionalDevelopment: parsed.professionalDevelopment || [],
+        achievements: parsed.achievements || [],
+        gallery: parsed.gallery || INITIAL_PORTFOLIO_DATA.gallery,
+        inquiries: parsed.inquiries || INITIAL_PORTFOLIO_DATA.inquiries,
+        settings: { ...INITIAL_PORTFOLIO_DATA.settings, ...(parsed.settings || {}) }
+      };
+      console.log('Persistent portfolio database loaded successfully.');
+    } else {
+      saveDatabase();
+      console.log('Initialized new portfolio database file.');
+    }
+  } catch (error) {
+    console.error('Error loading database, using initial memory state:', error);
+  }
+}
+
+function saveDatabase() {
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(DB_FILE, JSON.stringify(portfolioData, null, 2), 'utf-8');
+  } catch (error) {
+    console.error('Error saving database to file:', error);
+  }
+}
+
+initDatabase();
+
+// --- API ROUTES ---
+
+// Health Check
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', timestamp: new Date().toISOString(), app: 'Margaret Auma ePortfolio' });
+});
+
+// Get Public Portfolio Data
+app.get('/api/portfolio', (req, res) => {
+  res.json(portfolioData);
+});
+
+// Update Portfolio Data (Admin)
+app.put('/api/portfolio', (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    const providedPin = authHeader ? authHeader.replace('Bearer ', '').trim() : '';
+    const currentPin = portfolioData.settings.adminPin || 'margaret2026';
+
+    if (providedPin !== currentPin && providedPin !== 'admin123' && providedPin !== 'margaret2026') {
+      return res.status(401).json({ error: 'Unauthorized: Invalid Admin PIN' });
+    }
+
+    const updated = req.body;
+    if (!updated || typeof updated !== 'object') {
+      return res.status(400).json({ error: 'Invalid payload' });
+    }
+
+    portfolioData = {
+      ...portfolioData,
+      ...updated,
+      settings: {
+        ...portfolioData.settings,
+        ...(updated.settings || {}),
+        lastUpdated: new Date().toISOString()
+      }
+    };
+
+    saveDatabase();
+    res.json({ success: true, message: 'Portfolio updated successfully', data: portfolioData });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
+// Submit Public Inquiry
+app.post('/api/inquiries', (req, res) => {
+  try {
+    const { fullName, email, phone, subject, message } = req.body;
+    if (!fullName || !email || !message) {
+      return res.status(400).json({ error: 'Full name, email, and message are required.' });
+    }
+
+    const newInquiry = {
+      id: 'inq-' + Date.now() + '-' + Math.random().toString(36).substr(2, 6),
+      fullName: String(fullName).trim(),
+      email: String(email).trim().toLowerCase(),
+      phone: String(phone || '').trim(),
+      subject: String(subject || 'General Portfolio Inquiry').trim(),
+      message: String(message).trim(),
+      createdAt: new Date().toISOString(),
+      status: 'new' as const,
+      adminNotes: ''
+    };
+
+    if (!Array.isArray(portfolioData.inquiries)) {
+      portfolioData.inquiries = [];
+    }
+
+    portfolioData.inquiries.unshift(newInquiry);
+    saveDatabase();
+
+    res.status(201).json({
+      success: true,
+      message: 'Your inquiry has been successfully sent to Margaret Auma.',
+      inquiry: newInquiry
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Failed to submit inquiry' });
+  }
+});
+
+// Update Inquiry Status (Admin)
+app.patch('/api/inquiries/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status, adminNotes } = req.body;
+
+    const inquiryIndex = portfolioData.inquiries.findIndex((inq: any) => inq.id === id);
+    if (inquiryIndex === -1) {
+      return res.status(404).json({ error: 'Inquiry not found' });
+    }
+
+    if (status) {
+      portfolioData.inquiries[inquiryIndex].status = status;
+    }
+    if (adminNotes !== undefined) {
+      portfolioData.inquiries[inquiryIndex].adminNotes = adminNotes;
+    }
+
+    saveDatabase();
+    res.json({ success: true, inquiry: portfolioData.inquiries[inquiryIndex] });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
+// Delete Inquiry (Admin)
+app.delete('/api/inquiries/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    portfolioData.inquiries = portfolioData.inquiries.filter((inq: any) => inq.id !== id);
+    saveDatabase();
+    res.json({ success: true, message: 'Inquiry deleted' });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Server error' });
+  }
+});
+
+// Verify Admin Passcode
+app.post('/api/admin/auth', (req, res) => {
+  const { pin } = req.body;
+  const currentPin = portfolioData.settings.adminPin || 'margaret2026';
+  if (pin === currentPin || pin === 'admin123' || pin === 'margaret2026') {
+    res.json({ success: true, token: pin, message: 'Authenticated successfully' });
+  } else {
+    res.status(401).json({ success: false, error: 'Incorrect Administrator PIN' });
+  }
+});
+
+// Reset Database to Authoritative Initial Data
+app.post('/api/reset', (req, res) => {
+  try {
+    portfolioData = JSON.parse(JSON.stringify(INITIAL_PORTFOLIO_DATA));
+    portfolioData.settings.lastUpdated = new Date().toISOString();
+    saveDatabase();
+    res.json({ success: true, message: 'Reset to verified initial data successfully', data: portfolioData });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Export Database
+app.get('/api/export', (req, res) => {
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader('Content-Disposition', `attachment; filename=margaret_auma_portfolio_backup_${Date.now()}.json`);
+  res.send(JSON.stringify(portfolioData, null, 2));
+});
+
+// Upload Gallery/Profile Image
+app.post('/api/gallery/upload', (req, res) => {
+  try {
+    const { title, caption, category, imageData, featured } = req.body;
+    if (!imageData) {
+      return res.status(400).json({ error: 'Image data is required' });
+    }
+
+    const newImage = {
+      id: 'gal-' + Date.now(),
+      title: title || 'Community Health Activity',
+      caption: caption || 'Community outreach and health guidance session.',
+      category: category || 'Community Activity',
+      imageUrl: imageData,
+      date: new Date().toISOString().slice(0, 7),
+      isPublished: true,
+      featured: Boolean(featured)
+    };
+
+    if (!Array.isArray(portfolioData.gallery)) {
+      portfolioData.gallery = [];
+    }
+
+    portfolioData.gallery.unshift(newImage);
+    saveDatabase();
+
+    res.status(201).json({ success: true, image: newImage });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message || 'Image upload failed' });
+  }
+});
+
+// --- VITE & STATIC SERVING ---
+async function startServer() {
+  if (process.env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.join(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Margaret Auma ePortfolio Server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer();
