@@ -16,6 +16,7 @@ import { ContactSection } from './components/ContactSection';
 import { Footer } from './components/Footer';
 import { AdminPortal } from './components/AdminPortal';
 import { ToastContainer } from './components/Toast';
+import { WhatsAppButton } from './components/WhatsAppButton';
 
 export default function App() {
   return (
@@ -37,6 +38,7 @@ export default function App() {
           <ContactSection />
         </main>
         <Footer />
+        <WhatsAppButton />
         <AdminPortal />
         <ToastContainer />
       </div>

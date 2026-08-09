@@ -17,7 +17,10 @@ export const INITIAL_PORTFOLIO_DATA: PortfolioData = {
     serviceLocation: "Ebubayi, Wemilabi Ward, Luanda Subcounty, Vihiga County, Kenya",
     email: "aumamargaret453@gmail.com",
     phone: "0705726881",
-    profileImageUrl: "", // Empty by default to display the professional CMS-managed portrait placeholder slot
+    whatsappNumber: "+254705726881",
+    profileImageUrl: "",
+    heroImageUrl: "",
+    aboutImageUrl: "",
     badgeText: "Verified Community Health Service",
     locationDetails: {
       village: "Ebubayi",
@@ -215,48 +218,7 @@ export const INITIAL_PORTFOLIO_DATA: PortfolioData = {
 
   achievements: [], // Strict rule: No invented awards. Fully CMS managed.
 
-  gallery: [
-    {
-      id: "gal-1",
-      title: "Community Health Education Forum",
-      caption: "Facilitating interactive community health and hygiene awareness dialogues with local community members.",
-      category: "Health Education",
-      imageUrl: "https://images.unsplash.com/photo-1576765608535-5f04d1e3f289?q=80&w=1000&auto=format&fit=crop",
-      date: "2026-03",
-      isPublished: true,
-      featured: true
-    },
-    {
-      id: "gal-2",
-      title: "Hygiene & Sanitation Outreach",
-      caption: "Demonstrating proper water sanitation and household hygiene practices in village settings.",
-      category: "Community Activity",
-      imageUrl: "https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?q=80&w=1000&auto=format&fit=crop",
-      date: "2026-04",
-      isPublished: true,
-      featured: true
-    },
-    {
-      id: "gal-3",
-      title: "Patient Guidance & Support Desk",
-      caption: "Supporting local health workers with patient orientation and empathetic counselling.",
-      category: "Outreach",
-      imageUrl: "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?q=80&w=1000&auto=format&fit=crop",
-      date: "2026-05",
-      isPublished: true,
-      featured: true
-    },
-    {
-      id: "gal-4",
-      title: "Nutrition & Healthy Living Workshop",
-      caption: "Sharing practical guidance on balanced dietary practices using affordable local produce.",
-      category: "Health Education",
-      imageUrl: "https://images.unsplash.com/photo-1579684385127-1ef15d508118?q=80&w=1000&auto=format&fit=crop",
-      date: "2026-06",
-      isPublished: true,
-      featured: true
-    }
-  ],
+  gallery: [],
 
   inquiries: [
     {

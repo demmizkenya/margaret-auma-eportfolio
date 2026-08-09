@@ -14,7 +14,10 @@ export interface ProfileData {
   serviceLocation: string;
   email: string;
   phone: string;
+  whatsappNumber?: string;
   profileImageUrl: string;
+  heroImageUrl?: string;
+  aboutImageUrl?: string;
   badgeText: string;
   locationDetails: {
     village: string;

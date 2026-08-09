@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
+import { ImageUploadControl } from './ImageUploadControl';
 import {
   Lock,
   Unlock,
@@ -558,102 +559,172 @@ export const AdminPortal: React.FC = () => {
                 <div className="space-y-6">
                   <div className="border-b border-[#F0C9D9] pb-4 flex items-center justify-between">
                     <div>
-                      <h3 className="text-xl font-serif font-bold text-[#2D1522]">Core Identity & Profile</h3>
-                      <p className="text-xs text-[#4A2E3D]">Authoritative name, tagline, descriptor, and verified details.</p>
+                      <h3 className="text-xl font-serif font-bold text-[#2D1522]">Core Identity, Images & Region</h3>
+                      <p className="text-xs text-[#4A2E3D]">Authoritative name, custom photos (Hero & About), region badges, and contact details.</p>
                     </div>
                     <button
                       onClick={handleSaveProfile}
                       disabled={isSaving}
-                      className="px-4 py-2 rounded-xl bg-[#861B4D] hover:bg-[#6D143D] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                      className="px-5 py-2.5 rounded-xl bg-[#861B4D] hover:bg-[#6D143D] text-white text-xs font-bold flex items-center gap-1.5 shadow-sm active:scale-95 transition disabled:opacity-50"
                     >
                       <Save className="w-4 h-4" />
-                      <span>Save Profile Changes</span>
+                      <span>{isSaving ? 'Saving...' : 'Save Profile Changes'}</span>
                     </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-                    <div>
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Full Name</label>
-                      <input
-                        type="text"
-                        value={editProfile.name}
-                        onChange={(e) => setEditProfile({ ...editProfile, name: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
+                  {/* Section 1: Hero & About Image Uploads (Direct from Phone Gallery/Camera) */}
+                  <div className="space-y-4">
+                    <h4 className="text-xs font-bold text-[#861B4D] uppercase tracking-wider">
+                      Website Photos (Hero & About Me Sections)
+                    </h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <ImageUploadControl
+                        label="Hero Section Photo"
+                        description="Uploaded photo displayed in the Hero banner on the landing page. Choose photo from phone gallery or camera."
+                        currentImageUrl={editProfile.heroImageUrl || editProfile.profileImageUrl}
+                        onImageChange={(url) =>
+                          setEditProfile({
+                            ...editProfile,
+                            heroImageUrl: url,
+                            profileImageUrl: url || editProfile.profileImageUrl
+                          })
+                        }
+                        aspectRatio="portrait"
+                        idPrefix="hero-image"
+                      />
+
+                      <ImageUploadControl
+                        label="About Section Photo"
+                        description="Uploaded photo displayed in the About Margaret Auma section. Choose photo from phone gallery or camera."
+                        currentImageUrl={editProfile.aboutImageUrl || editProfile.profileImageUrl}
+                        onImageChange={(url) =>
+                          setEditProfile({
+                            ...editProfile,
+                            aboutImageUrl: url
+                          })
+                        }
+                        aspectRatio="portrait"
+                        idPrefix="about-image"
                       />
                     </div>
+                  </div>
 
-                    <div>
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Professional Descriptor</label>
-                      <input
-                        type="text"
-                        value={editProfile.descriptor}
-                        onChange={(e) => setEditProfile({ ...editProfile, descriptor: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
-                    </div>
+                  {/* Section 2: Core Profile & Contact Details */}
+                  <div className="space-y-4 pt-4 border-t border-[#F0C9D9]">
+                    <h4 className="text-xs font-bold text-[#861B4D] uppercase tracking-wider">
+                      Identity & Regional Text
+                    </h4>
 
-                    <div className="sm:col-span-2">
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Main Tagline</label>
-                      <input
-                        type="text"
-                        value={editProfile.mainTagline}
-                        onChange={(e) => setEditProfile({ ...editProfile, mainTagline: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
-                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                      <div>
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Full Name</label>
+                        <input
+                          type="text"
+                          value={editProfile.name}
+                          onChange={(e) => setEditProfile({ ...editProfile, name: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
 
-                    <div className="sm:col-span-2">
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Hero Introduction</label>
-                      <textarea
-                        rows={3}
-                        value={editProfile.heroIntro}
-                        onChange={(e) => setEditProfile({ ...editProfile, heroIntro: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
-                    </div>
+                      <div>
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Professional Descriptor</label>
+                        <input
+                          type="text"
+                          value={editProfile.descriptor}
+                          onChange={(e) => setEditProfile({ ...editProfile, descriptor: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
 
-                    <div>
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Email Address</label>
-                      <input
-                        type="email"
-                        value={editProfile.email}
-                        onChange={(e) => setEditProfile({ ...editProfile, email: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
-                    </div>
+                      <div className="sm:col-span-2">
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">
+                          Community Region Header Label (Global text across header, hero, & about)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="e.g. NAIROBI & WESTERN KENYA COMMUNITIES"
+                          value={editProfile.serviceRegionLabel || ''}
+                          onChange={(e) => setEditProfile({ ...editProfile, serviceRegionLabel: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D] font-medium"
+                        />
+                        <p className="text-[11px] text-[#7E6070] mt-1">
+                          This label appears in the top navigation strip, the hero badge, and the about section. Defaults to "NAIROBI & WESTERN KENYA COMMUNITIES".
+                        </p>
+                      </div>
 
-                    <div>
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Phone Number</label>
-                      <input
-                        type="text"
-                        value={editProfile.phone}
-                        onChange={(e) => setEditProfile({ ...editProfile, phone: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
-                    </div>
+                      <div className="sm:col-span-2">
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Main Tagline</label>
+                        <input
+                          type="text"
+                          value={editProfile.mainTagline}
+                          onChange={(e) => setEditProfile({ ...editProfile, mainTagline: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
 
-                    <div className="sm:col-span-2">
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Exact Service Location</label>
-                      <input
-                        type="text"
-                        value={editProfile.serviceLocation}
-                        onChange={(e) => setEditProfile({ ...editProfile, serviceLocation: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
-                    </div>
+                      <div className="sm:col-span-2">
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Hero Introduction</label>
+                        <textarea
+                          rows={3}
+                          value={editProfile.heroIntro}
+                          onChange={(e) => setEditProfile({ ...editProfile, heroIntro: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
 
-                    <div className="sm:col-span-2">
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Hero Portrait URL (or paste Data URL)</label>
-                      <input
-                        type="text"
-                        placeholder="Leave empty for graceful monogram slot, or paste verified photo URL"
-                        value={editProfile.portraitUrl || ''}
-                        onChange={(e) => setEditProfile({ ...editProfile, portraitUrl: e.target.value })}
-                        className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
-                      <p className="text-[11px] text-[#7E6070] mt-1">
-                        When empty, a monogram and verified badge are displayed. No random images will appear.
-                      </p>
+                      <div className="sm:col-span-2">
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Hero Supporting Quote / Statement</label>
+                        <textarea
+                          rows={2}
+                          value={editProfile.supportingStatement || ''}
+                          onChange={(e) => setEditProfile({ ...editProfile, supportingStatement: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Email Address</label>
+                        <input
+                          type="email"
+                          value={editProfile.email}
+                          onChange={(e) => setEditProfile({ ...editProfile, email: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Phone Number</label>
+                        <input
+                          type="text"
+                          value={editProfile.phone}
+                          onChange={(e) => setEditProfile({ ...editProfile, phone: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">WhatsApp Contact Number</label>
+                        <input
+                          type="text"
+                          placeholder="+254705726881"
+                          value={editProfile.whatsappNumber || editProfile.phone}
+                          onChange={(e) => setEditProfile({ ...editProfile, whatsappNumber: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                        <p className="text-[11px] text-[#7E6070] mt-1">
+                          Used for the floating WhatsApp button on the website.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="block font-bold text-[#2D1522] uppercase mb-1">Exact Service Location</label>
+                        <input
+                          type="text"
+                          value={editProfile.serviceLocation}
+                          onChange={(e) => setEditProfile({ ...editProfile, serviceLocation: e.target.value })}
+                          className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                        />
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -1080,85 +1151,158 @@ export const AdminPortal: React.FC = () => {
                 <div className="space-y-6">
                   <div className="border-b border-[#F0C9D9] pb-4 flex items-center justify-between">
                     <div>
-                      <h3 className="text-xl font-serif font-bold text-[#2D1522]">Gallery Media</h3>
-                      <p className="text-xs text-[#4A2E3D]">Upload and manage verified photos of community outreach and activities.</p>
+                      <h3 className="text-xl font-serif font-bold text-[#2D1522]">Visual Gallery Media</h3>
+                      <p className="text-xs text-[#4A2E3D]">Upload and manage verified photos of community outreach, workshops, and dialogues.</p>
                     </div>
                   </div>
 
-                  <div className="bg-[#FCF9F6] p-5 rounded-2xl border border-[#F0C9D9] space-y-4 text-xs">
-                    <h4 className="font-bold text-sm text-[#2D1522] flex items-center gap-1.5">
+                  {/* Add Gallery Photograph Section */}
+                  <div className="bg-[#FCF9F6] p-5 sm:p-6 rounded-3xl border border-[#F0C9D9] space-y-4 text-xs">
+                    <h4 className="font-bold text-sm text-[#861B4D] flex items-center gap-1.5 uppercase tracking-wider">
                       <Plus className="w-4 h-4 text-[#861B4D]" />
-                      Add Gallery Photograph
+                      Add New Photo to Showcase
                     </h4>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="block font-semibold text-[#2D1522] mb-1">Image Title</label>
-                        <input
-                          type="text"
-                          placeholder="e.g. Health Education Session"
-                          value={newGallery.title}
-                          onChange={(e) => setNewGallery({ ...newGallery, title: e.target.value })}
-                          className="w-full px-3 py-2 rounded-lg border border-[#F0C9D9] bg-white text-sm outline-none"
-                        />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="space-y-3">
+                        <div>
+                          <label className="block font-bold text-[#2D1522] uppercase mb-1">Image Title</label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Community Health Education Session"
+                            value={newGallery.title}
+                            onChange={(e) => setNewGallery({ ...newGallery, title: e.target.value })}
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none focus:border-[#861B4D]"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block font-bold text-[#2D1522] uppercase mb-1">Caption / Description</label>
+                          <textarea
+                            rows={2}
+                            placeholder="Describe what took place during this community activity..."
+                            value={newGallery.caption}
+                            onChange={(e) => setNewGallery({ ...newGallery, caption: e.target.value })}
+                            className="w-full px-3.5 py-2 rounded-xl border border-[#F0C9D9] bg-white text-xs outline-none focus:border-[#861B4D]"
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block font-bold text-[#2D1522] uppercase mb-1">Category</label>
+                            <select
+                              value={newGallery.category}
+                              onChange={(e) => setNewGallery({ ...newGallery, category: e.target.value as any })}
+                              className="w-full px-3 py-2 rounded-xl border border-[#F0C9D9] bg-white text-xs outline-none focus:border-[#861B4D]"
+                            >
+                              <option value="Health Education">Health Education</option>
+                              <option value="Community Activity">Community Activity</option>
+                              <option value="Outreach">Outreach</option>
+                              <option value="Hygiene & Sanitation">Hygiene & Sanitation</option>
+                              <option value="Training">Training</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block font-bold text-[#2D1522] uppercase mb-1">Activity Date</label>
+                            <input
+                              type="month"
+                              value={newGallery.date}
+                              onChange={(e) => setNewGallery({ ...newGallery, date: e.target.value })}
+                              className="w-full px-3 py-2 rounded-xl border border-[#F0C9D9] bg-white text-xs outline-none focus:border-[#861B4D]"
+                            >
+                            </input>
+                          </div>
+                        </div>
                       </div>
 
+                      {/* Integrated Image Upload Control for Gallery */}
                       <div>
-                        <label className="block font-semibold text-[#2D1522] mb-1">Image URL or Upload</label>
-                        <input
-                          type="text"
-                          placeholder="Paste image URL..."
-                          value={newGallery.imageUrl}
-                          onChange={(e) => setNewGallery({ ...newGallery, imageUrl: e.target.value })}
-                          className="w-full px-3 py-2 rounded-lg border border-[#F0C9D9] bg-white text-sm outline-none mb-2"
-                        />
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={handleFileUpload}
-                          className="text-xs text-[#4A2E3D]"
+                        <ImageUploadControl
+                          label="Select Photograph"
+                          description="Tap to select a photo from your phone gallery, camera, or files."
+                          currentImageUrl={newGallery.imageUrl}
+                          onImageChange={(url) => setNewGallery({ ...newGallery, imageUrl: url })}
+                          aspectRatio="landscape"
+                          idPrefix="new-gallery"
                         />
                       </div>
                     </div>
 
-                    <button
-                      onClick={async () => {
-                        if (!newGallery.title || !newGallery.imageUrl) {
-                          showToast('Please provide a title and image.', 'error');
-                          return;
-                        }
-                        await addGalleryImage(newGallery);
-                        setNewGallery({
-                          title: '',
-                          caption: '',
-                          category: 'Health Education',
-                          imageUrl: '',
-                          date: '2026-06',
-                          isPublished: true,
-                          featured: true
-                        });
-                      }}
-                      className="px-4 py-2 bg-[#861B4D] hover:bg-[#6D143D] text-white font-bold rounded-xl shadow-xs"
-                    >
-                      Publish Gallery Image
-                    </button>
+                    <div className="pt-2 flex justify-end">
+                      <button
+                        onClick={async () => {
+                          if (!newGallery.title || !newGallery.imageUrl) {
+                            showToast('Please provide an image title and select a photograph.', 'error');
+                            return;
+                          }
+                          await addGalleryImage(newGallery);
+                          setNewGallery({
+                            title: '',
+                            caption: '',
+                            category: 'Health Education',
+                            imageUrl: '',
+                            date: '2026-06',
+                            isPublished: true,
+                            featured: true
+                          });
+                        }}
+                        className="px-6 py-3 bg-[#861B4D] hover:bg-[#6D143D] text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition active:scale-95 flex items-center gap-2"
+                      >
+                        <Plus className="w-4 h-4 text-[#C9A24A]" />
+                        <span>Publish Photo to Gallery</span>
+                      </button>
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                    {data.gallery?.map((img) => (
-                      <div key={img.id} className="p-3 rounded-xl border border-[#F0C9D9] bg-white space-y-2 text-xs">
-                        <img src={img.imageUrl} alt={img.title} className="w-full aspect-video object-cover rounded-lg" />
-                        <div className="flex justify-between items-center">
-                          <span className="font-bold text-[#2D1522] truncate">{img.title}</span>
-                          <button
-                            onClick={() => deleteGalleryImage(img.id)}
-                            className="p-1 text-rose-600 hover:bg-rose-50 rounded"
+                  {/* Existing Photos List */}
+                  <div className="space-y-3">
+                    <h4 className="font-bold text-xs text-[#2D1522] uppercase tracking-wider">
+                      Current Live Photos ({data.gallery?.length || 0})
+                    </h4>
+
+                    {data.gallery && data.gallery.length > 0 ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {data.gallery.map((img) => (
+                          <div
+                            key={img.id}
+                            className="p-3.5 rounded-2xl border border-[#F0C9D9] bg-white space-y-2.5 text-xs shadow-2xs flex flex-col justify-between"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                            <div className="relative aspect-video rounded-xl overflow-hidden bg-[#F8E5EC]">
+                              <img
+                                src={img.imageUrl}
+                                alt={img.title}
+                                referrerPolicy="no-referrer"
+                                className="w-full h-full object-cover"
+                              />
+                              <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#2D1522]/80 text-[#FCF9F6] text-[9px] font-bold">
+                                {img.category}
+                              </span>
+                            </div>
+
+                            <div className="space-y-1">
+                              <p className="font-serif font-bold text-sm text-[#2D1522] truncate">{img.title}</p>
+                              <p className="text-[11px] text-[#7E6070] line-clamp-2 leading-relaxed">{img.caption}</p>
+                            </div>
+
+                            <div className="pt-2 border-t border-[#F0C9D9] flex items-center justify-between">
+                              <span className="text-[10px] text-[#7E6070]">{img.date}</span>
+                              <button
+                                onClick={() => deleteGalleryImage(img.id)}
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-rose-700 hover:bg-rose-50 rounded-lg font-semibold text-[11px] transition"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        ))}
                       </div>
-                    ))}
+                    ) : (
+                      <div className="p-8 text-center bg-[#FCF9F6] rounded-2xl border border-[#F0C9D9] text-[#7E6070] text-xs">
+                        No photos uploaded yet. Upload Margaret's community health activity photos above.
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

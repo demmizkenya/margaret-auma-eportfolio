@@ -1,140 +1,168 @@
 import React from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
-import { BookOpen, Heart, Users, ShieldCheck, Sparkles, CheckCircle2, ArrowRight, HeartHandshake } from 'lucide-react';
+import { ShieldCheck, CheckCircle2, ArrowRight, UserCheck, Sparkles, Upload } from 'lucide-react';
 import { motion } from 'motion/react';
 
 export const AboutSection: React.FC = () => {
-  const { data } = usePortfolio();
+  const { data, setIsAdminModalOpen, isAdminAuthenticated } = usePortfolio();
   const profile = data.profile;
+  const aboutImage = profile.aboutImageUrl || profile.profileImageUrl;
 
   return (
-    <section id="about" className="py-24 bg-[#FCF9F6] border-b border-[#F0C9D9]/80">
+    <section id="about" className="py-20 md:py-28 bg-[#FCF9F6] border-b border-[#F0C9D9]/80 text-left">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
         <div className="max-w-3xl mb-14 space-y-3">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#F8E5EC] text-[#861B4D] border border-[#F0C9D9] text-xs font-bold uppercase tracking-wider">
-            <Sparkles className="w-3.5 h-3.5 text-[#C9A24A]" />
+            <UserCheck className="w-3.5 h-3.5 text-[#C9A24A]" />
             <span>Personal & Professional Identity</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-serif font-bold text-[#2D1522] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-serif font-bold text-[#2D1522] tracking-tight">
             About Margaret Auma
           </h2>
           <p className="text-base sm:text-lg text-[#4A2E3D] leading-relaxed font-normal">
-            Bridging academic classroom training and grassroots public wellbeing through dedicated, empathetic, and culturally conscious community service.
+            Bridging academic health science training and grassroots community wellness through compassionate, culturally grounded public health service.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-          {/* Main Biography Content */}
-          <div className="lg:col-span-7 space-y-6 text-left">
-            <div className="space-y-4 text-base text-[#4A2E3D] leading-relaxed">
-              {profile.extendedBio.map((paragraph, index) => (
-                <p key={index} className="leading-relaxed">
-                  {paragraph}
-                </p>
-              ))}
-            </div>
+        {/* 2-Column Responsive Layout: Visual Profile & Structured Bio */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          {/* Left Column: Visual Media Card / Image Slot */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border-2 border-[#F0C9D9] shadow-lg shadow-[#861B4D]/5 space-y-4">
+              {/* Image Display Area */}
+              <div className="relative aspect-[4/5] rounded-2xl overflow-hidden bg-gradient-to-br from-[#F8E5EC] via-[#FCF9F6] to-[#F5ECE8] border border-[#F0C9D9] flex flex-col items-center justify-center p-6 text-center">
+                {aboutImage && aboutImage.trim() !== '' ? (
+                  <>
+                    <img
+                      src={aboutImage}
+                      alt={`Margaret Auma - ${profile.descriptor}`}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover rounded-2xl"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#2D1522]/90 via-transparent to-transparent flex flex-col justify-end p-5 text-left text-white">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-[#C9A24A]">
+                        COMMUNITY HEALTH ADVOCATE
+                      </span>
+                      <h3 className="font-serif font-bold text-lg text-white">{profile.name}</h3>
+                      <p className="text-xs text-[#F8E5EC]/90 mt-0.5">
+                        {profile.serviceRegionLabel || 'Nairobi & Western Kenya Communities'}
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  /* Elegant Empty-State Monogram (No Stock Photo) */
+                  <div className="flex flex-col items-center justify-center space-y-3.5 max-w-xs text-center">
+                    <div className="w-20 h-20 rounded-full bg-[#861B4D] border-4 border-[#C9A24A] flex items-center justify-center text-[#FCF9F6] shadow-md shadow-[#861B4D]/20">
+                      <span className="font-serif font-bold text-2xl tracking-wider">MA</span>
+                    </div>
 
-            {/* Core Commitments Box in Blush/Burgundy */}
-            <div className="mt-8 bg-white border border-[#F0C9D9] rounded-3xl p-6 sm:p-7 shadow-xs space-y-4">
-              <h3 className="text-sm font-bold text-[#861B4D] uppercase tracking-wider flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#C9A24A]" />
-                <span>Guiding Service Commitments</span>
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs sm:text-sm text-[#4A2E3D]">
-                <div className="flex items-start gap-2.5">
-                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
-                  <span>Practical application of academic classroom foundations</span>
+                    <div className="space-y-1">
+                      <h4 className="font-serif font-bold text-base text-[#2D1522]">
+                        {profile.name}
+                      </h4>
+                      <p className="text-xs font-bold text-[#861B4D] uppercase tracking-wider">
+                        {profile.descriptor || 'Community Health Service'}
+                      </p>
+                      <p className="text-[11px] text-[#7E6070] leading-relaxed">
+                        Dedicated service profile updated directly through the CMS.
+                      </p>
+                    </div>
+
+                    {isAdminAuthenticated && (
+                      <button
+                        onClick={() => setIsAdminModalOpen(true)}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#861B4D] text-[#FCF9F6] text-xs font-bold hover:bg-[#6D143D] transition active:scale-95"
+                      >
+                        <Upload className="w-3 h-3 text-[#C9A24A]" />
+                        <span>Upload About Photo</span>
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Key Quick Attributes */}
+              <div className="bg-[#FCF9F6] rounded-2xl p-4 border border-[#F0C9D9] space-y-2 text-xs">
+                <div className="flex justify-between py-1 border-b border-[#F0C9D9]/60">
+                  <span className="text-[#7E6070] font-medium">Primary Focus:</span>
+                  <span className="font-bold text-[#2D1522]">Community Health Promotion</span>
                 </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
-                  <span>Household hygiene, sanitation, and nutrition education</span>
+                <div className="flex justify-between py-1 border-b border-[#F0C9D9]/60">
+                  <span className="text-[#7E6070] font-medium">Operational Hub:</span>
+                  <span className="font-bold text-[#861B4D]">{profile.serviceLocation}</span>
                 </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
-                  <span>Compassionate patient guidance and supportive navigation</span>
-                </div>
-                <div className="flex items-start gap-2.5">
-                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
-                  <span>Social responsibility, empathy, and health stigma reduction</span>
+                <div className="flex justify-between py-1">
+                  <span className="text-[#7E6070] font-medium">Target Population:</span>
+                  <span className="font-bold text-[#2D1522]">{profile.serviceRegionLabel || 'Nairobi & Western Kenya Communities'}</span>
                 </div>
               </div>
-            </div>
-
-            {/* Verified Scope Note */}
-            <div className="text-xs text-[#7E6070] italic bg-[#F8E5EC]/60 p-4 rounded-2xl border border-[#F0C9D9] flex items-center gap-2.5">
-              <ShieldCheck className="w-4 h-4 text-[#861B4D] shrink-0" />
-              <span>
-                <strong>Professional Standard:</strong> All information presented in this ePortfolio reflects verified community service and educational engagement. Margaret performs supportive and educational functions within verified ethical boundaries.
-              </span>
             </div>
           </div>
 
-          {/* Right Column: 4 Key Pillars of Impact */}
-          <div className="lg:col-span-5 space-y-4">
-            <div className="bg-[#861B4D] text-[#FCF9F6] rounded-3xl p-6 sm:p-8 shadow-xl shadow-[#861B4D]/15 space-y-6 border border-[#6D143D]">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-widest text-[#C9A24A]">
-                  Core Service Identity
-                </span>
-                <h3 className="text-2xl font-serif font-bold mt-1 text-[#FCF9F6]">
-                  Why Community Service?
+          {/* Right Column: Structured, Bite-Sized Content */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Concise Bio Cards */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#F0C9D9] shadow-xs space-y-4">
+              <h3 className="text-xl font-serif font-bold text-[#2D1522]">
+                Service Philosophy & Background
+              </h3>
+              
+              {/* Dynamic Bio Paragraphs with Clean Rhythm */}
+              <div className="space-y-3.5 text-sm sm:text-base text-[#4A2E3D] leading-relaxed">
+                {profile.extendedBio && profile.extendedBio.length > 0 ? (
+                  profile.extendedBio.map((paragraph, index) => (
+                    <p key={index} className="leading-relaxed">
+                      {paragraph}
+                    </p>
+                  ))
+                ) : (
+                  <p className="leading-relaxed">
+                    Margaret Auma is committed to advancing grassroots public health education, preventive hygiene practices, and compassionate patient navigation across Kenyan communities.
+                  </p>
+                )}
+              </div>
+            </div>
+
+            {/* Core Commitments Grid */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#F0C9D9] shadow-xs space-y-4">
+              <div className="flex items-center justify-between">
+                <h3 className="text-sm font-bold text-[#861B4D] uppercase tracking-wider flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-[#C9A24A]" />
+                  <span>Guiding Principles of Practice</span>
                 </h3>
-                <p className="text-xs text-[#F8E5EC]/90 mt-2 leading-relaxed">
-                  Community health is about meeting people where they live, understanding their daily realities, and sharing actionable health knowledge with warmth, dignity, and respect.
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm text-[#4A2E3D]">
+                <div className="bg-[#FCF9F6] border border-[#F0C9D9] p-3.5 rounded-2xl flex items-start gap-2.5">
+                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
+                  <span>Translating classroom learning into sustainable community health practices</span>
+                </div>
+                <div className="bg-[#FCF9F6] border border-[#F0C9D9] p-3.5 rounded-2xl flex items-start gap-2.5">
+                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
+                  <span>Educating households on sanitation, safe water, and preventative care</span>
+                </div>
+                <div className="bg-[#FCF9F6] border border-[#F0C9D9] p-3.5 rounded-2xl flex items-start gap-2.5">
+                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
+                  <span>Supporting frontline healthcare workers with empathetic patient navigation</span>
+                </div>
+                <div className="bg-[#FCF9F6] border border-[#F0C9D9] p-3.5 rounded-2xl flex items-start gap-2.5">
+                  <span className="w-2 h-2 rounded-full bg-[#861B4D] mt-1.5 shrink-0" />
+                  <span>Dismantling health stigma with dignity, cultural respect, and empathy</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Verified Ethical Boundary Note */}
+            <div className="bg-[#F8E5EC] border border-[#F0C9D9] rounded-2xl p-4.5 flex items-start gap-3 text-xs text-[#4A2E3D]">
+              <ShieldCheck className="w-4 h-4 text-[#861B4D] shrink-0 mt-0.5" />
+              <div className="space-y-1">
+                <span className="font-bold text-[#861B4D] block uppercase tracking-wider text-[11px]">
+                  Professional Scope of Practice
+                </span>
+                <p className="text-[12px] leading-relaxed text-[#4A2E3D]">
+                  All activities conducted by Margaret Auma focus strictly on health education, hygiene advocacy, community orientation, and non-clinical supportive functions in full compliance with public health ethics.
                 </p>
-              </div>
-
-              <div className="space-y-3.5 pt-2 border-t border-[#F8E5EC]/20">
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#C9A24A] shrink-0 mt-0.5">
-                    <BookOpen className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#FCF9F6]">Classroom to Community</h4>
-                    <p className="text-[11px] text-[#F8E5EC]/80">Translating theoretical concepts into sustainable health habits.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#C9A24A] shrink-0 mt-0.5">
-                    <Heart className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#FCF9F6]">Health Education</h4>
-                    <p className="text-[11px] text-[#F8E5EC]/80">Proactive lessons in hygiene, nutrition, and disease prevention.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#C9A24A] shrink-0 mt-0.5">
-                    <Users className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#FCF9F6]">Frontline Worker Relief</h4>
-                    <p className="text-[11px] text-[#F8E5EC]/80">Assisting patient flow, guidance, and non-clinical reassurance.</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <div className="w-8 h-8 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-[#C9A24A] shrink-0 mt-0.5">
-                    <HeartHandshake className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-[#FCF9F6]">Empathy & Respect</h4>
-                    <p className="text-[11px] text-[#F8E5EC]/80">Dismantling stigma, overcoming poverty barriers, and honoring culture.</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-2 border-t border-[#F8E5EC]/20">
-                <a
-                  href="#purposes"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-bold text-[#861B4D] bg-[#F8E5EC] hover:bg-[#F3D5E2] transition shadow-xs"
-                >
-                  <span>Explore the 5 Purpose Pillars</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#861B4D]" />
-                </a>
               </div>
             </div>
           </div>
