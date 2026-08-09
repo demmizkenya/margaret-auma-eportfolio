@@ -36,6 +36,10 @@ import { motion, AnimatePresence } from 'motion/react';
 export const AdminPortal: React.FC = () => {
   const {
     data,
+    isLoading,
+    isSaving: contextIsSaving,
+    firebaseStatus,
+    lastSyncedAt,
     isAdminModalOpen,
     setIsAdminModalOpen,
     isAdminAuthenticated,
@@ -68,18 +72,29 @@ export const AdminPortal: React.FC = () => {
     updateInquiryStatus,
     deleteInquiry,
     resetToDefaultData,
+    refreshData,
     showToast
   } = usePortfolio();
 
   const [enteredPin, setEnteredPin] = useState('');
   const [activeTab, setActiveTab] = useState<string>('overview');
-  const [isSaving, setIsSaving] = useState(false);
+  const [localSaving, setLocalSaving] = useState(false);
 
-  // Local editing states
+  const isSaving = contextIsSaving || localSaving;
+
+  // Local editing states initialized from data
   const [editProfile, setEditProfile] = useState(data.profile);
   const [editCS, setEditCS] = useState(data.communityService);
   const [editSettings, setEditSettings] = useState(data.settings);
   const [editPurposes, setEditPurposes] = useState(data.purposes);
+
+  // Automatically sync local edit buffers when Firebase updates
+  React.useEffect(() => {
+    setEditProfile(data.profile);
+    setEditCS(data.communityService);
+    setEditSettings(data.settings);
+    setEditPurposes(data.purposes);
+  }, [data]);
 
   // New item modal states
   const [newEdu, setNewEdu] = useState({
@@ -140,27 +155,27 @@ export const AdminPortal: React.FC = () => {
   };
 
   const handleSaveProfile = async () => {
-    setIsSaving(true);
+    setLocalSaving(true);
     await updateProfile(editProfile);
-    setIsSaving(false);
+    setLocalSaving(false);
   };
 
   const handleSaveCommunityService = async () => {
-    setIsSaving(true);
+    setLocalSaving(true);
     await updateCommunityService(editCS);
-    setIsSaving(false);
+    setLocalSaving(false);
   };
 
   const handleSavePurposes = async () => {
-    setIsSaving(true);
+    setLocalSaving(true);
     await updatePurposes(editPurposes);
-    setIsSaving(false);
+    setLocalSaving(false);
   };
 
   const handleSaveSettings = async () => {
-    setIsSaving(true);
+    setLocalSaving(true);
     await updateSettings(editSettings);
-    setIsSaving(false);
+    setLocalSaving(false);
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -222,22 +237,50 @@ export const AdminPortal: React.FC = () => {
         className="bg-white rounded-3xl w-full max-w-6xl max-h-[94vh] flex flex-col shadow-2xl border border-[#F0C9D9] overflow-hidden text-[#2D1522]"
       >
         {/* Modal Top Bar */}
-        <div className="px-6 py-4 bg-[#2D1522] text-white flex items-center justify-between border-b border-[#6D143D] shrink-0">
+        <div className="px-6 py-4 bg-[#2D1522] text-white flex flex-wrap items-center justify-between gap-3 border-b border-[#6D143D] shrink-0">
           <div className="flex items-center gap-3 text-left">
             <div className="w-8 h-8 rounded-lg bg-[#861B4D] border border-[#F0C9D9]/30 flex items-center justify-center text-white font-bold">
               <Lock className="w-4 h-4 text-[#C9A24A]" />
             </div>
             <div>
-              <h2 className="font-serif font-bold text-sm sm:text-base leading-tight">
-                Margaret Auma — Administrator CMS
-              </h2>
+              <div className="flex items-center gap-2">
+                <h2 className="font-serif font-bold text-sm sm:text-base leading-tight">
+                  Margaret Auma — Administrator CMS
+                </h2>
+                <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#861B4D] text-[#FCF9F6] border border-[#F0C9D9]/30">
+                  v{data.version || 1}
+                </span>
+              </div>
               <p className="text-xs text-[#F8E5EC]/80">
-                Single Source of Truth for Portfolio & Database Management
+                Authoritative Firebase Firestore & Cloud Storage Database
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            {/* Live Firebase Sync Status Badge */}
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 border border-white/10 text-xs text-[#F8E5EC]">
+              <span className={`w-2 h-2 rounded-full ${
+                firebaseStatus === 'connected' ? 'bg-emerald-400 animate-pulse' :
+                firebaseStatus === 'syncing' ? 'bg-amber-400 animate-spin' : 'bg-rose-400'
+              }`} />
+              <span className="font-medium text-[11px]">
+                {firebaseStatus === 'connected' ? 'Firebase Firestore Live' :
+                 firebaseStatus === 'syncing' ? 'Syncing...' : 'Firebase Offline'}
+              </span>
+              {lastSyncedAt && (
+                <span className="text-[10px] text-[#F8E5EC]/60 hidden md:inline">({lastSyncedAt})</span>
+              )}
+            </div>
+
+            <button
+              onClick={() => refreshData()}
+              title="Sync from Firebase Firestore"
+              className="p-1.5 rounded-lg text-[#F8E5EC]/80 hover:text-white hover:bg-white/10 transition"
+            >
+              <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+            </button>
+
             {isAdminAuthenticated && (
               <button
                 onClick={logoutAdmin}

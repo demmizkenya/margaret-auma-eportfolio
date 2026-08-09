@@ -179,6 +179,18 @@ export interface SiteSettings {
   lastUpdated: string;
 }
 
+export interface ContactInquiry {
+  fullName: string;
+  email: string;
+  phone?: string;
+  organization?: string;
+  subject?: string;
+  inquiryType?: string;
+  message: string;
+  timestamp?: string;
+  status?: string;
+}
+
 export interface PortfolioData {
   profile: ProfileData;
   purposes: PurposePillar[];
@@ -192,4 +204,7 @@ export interface PortfolioData {
   gallery: GalleryItem[];
   inquiries: Inquiry[];
   settings: SiteSettings;
+  updatedAt?: string;
+  publishedAt?: string;
+  version?: number;
 }

@@ -1,0 +1,37 @@
+{
+  "entities": {
+    "PortfolioContent": {
+      "collection": "portfolio_content",
+      "fields": {
+        "profile": { "type": "map", "description": "Core identity, bio, contact details and images" },
+        "purposes": { "type": "array", "description": "5 Core purposes for Margaret Auma Community Health Service" },
+        "communityServices": { "type": "array", "description": "Community health service programs and focus areas" },
+        "education": { "type": "array", "description": "Academic qualifications and training" },
+        "skills": { "type": "array", "description": "Core public health competencies and skills" },
+        "experience": { "type": "array", "description": "Field experience and health volunteer records" },
+        "projects": { "type": "array", "description": "Community health initiatives and projects" },
+        "professionalDevelopment": { "type": "array", "description": "Certificates and continuous learning" },
+        "achievements": { "type": "array", "description": "Awards and service milestones" },
+        "gallery": { "type": "array", "description": "Showcase of community activities and photo documentation" },
+        "settings": { "type": "map", "description": "Website settings and display toggles" },
+        "updatedAt": { "type": "string", "description": "ISO timestamp of last update" },
+        "publishedAt": { "type": "string", "description": "ISO timestamp of publication" },
+        "version": { "type": "number", "description": "Monotonic version number" }
+      }
+    },
+    "Inquiry": {
+      "collection": "inquiries",
+      "fields": {
+        "fullName": { "type": "string", "description": "Name of inquirer" },
+        "email": { "type": "string", "description": "Email address" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "organization": { "type": "string", "description": "Optional organization name" },
+        "subject": { "type": "string", "description": "Subject line" },
+        "inquiryType": { "type": "string", "description": "Category of inquiry" },
+        "message": { "type": "string", "description": "Message body" },
+        "timestamp": { "type": "string", "description": "Submission timestamp" },
+        "status": { "type": "string", "description": "unread | read | replied | archived" }
+      }
+    }
+  }
+}

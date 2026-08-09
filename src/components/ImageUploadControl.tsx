@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Upload, RefreshCw, Trash2, Link as LinkIcon, CheckCircle2, AlertCircle, Camera } from 'lucide-react';
+import { Upload, RefreshCw, Trash2, Link as LinkIcon, CheckCircle2, AlertCircle, Camera, CloudCheck, Loader2 } from 'lucide-react';
+import { uploadImageToFirebaseStorage } from '../lib/firebase';
 
 interface ImageUploadControlProps {
   label: string;
@@ -8,29 +9,28 @@ interface ImageUploadControlProps {
   onImageChange: (newUrl: string) => void;
   aspectRatio?: 'square' | 'portrait' | 'landscape' | 'wide' | 'auto';
   idPrefix?: string;
+  storageFolder?: string;
 }
 
 /**
- * Resizes/optimizes an image file to a data URL
- * Ensures high visual fidelity while preventing oversized base64 payloads
+ * Optimizes an image File/Blob before upload to ensure crisp mobile & desktop rendering
+ * while keeping file sizes lightweight for fast downloads.
  */
-async function processImageFile(file: File): Promise<string> {
+async function optimizeImageForUpload(file: File): Promise<Blob> {
   return new Promise((resolve, reject) => {
-    // Validate file type
     if (!file.type.startsWith('image/')) {
       reject(new Error('Selected file is not an image.'));
       return;
     }
 
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Failed to read file.'));
+    reader.onerror = () => reject(new Error('Failed to read image file.'));
     reader.onload = () => {
       const img = new Image();
-      img.onerror = () => reject(new Error('Invalid image data.'));
+      img.onerror = () => reject(new Error('Invalid image file.'));
       img.onload = () => {
-        // Max dimensions to keep performance high and payload safe
-        const MAX_WIDTH = 1600;
-        const MAX_HEIGHT = 1600;
+        const MAX_WIDTH = 1800;
+        const MAX_HEIGHT = 1800;
         let width = img.width;
         let height = img.height;
 
@@ -49,16 +49,24 @@ async function processImageFile(file: File): Promise<string> {
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         if (!ctx) {
-          resolve(reader.result as string);
+          resolve(file);
           return;
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        // Use JPEG for general photos or PNG if transparent
         const mimeType = file.type === 'image/png' ? 'image/png' : 'image/jpeg';
-        const quality = 0.88;
-        const dataUrl = canvas.toDataURL(mimeType, quality);
-        resolve(dataUrl);
+        const quality = 0.90;
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              resolve(file);
+            }
+          },
+          mimeType,
+          quality
+        );
       };
       img.src = reader.result as string;
     };
@@ -72,16 +80,18 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
   currentImageUrl,
   onImageChange,
   aspectRatio = 'auto',
-  idPrefix = 'upload'
+  idPrefix = 'upload',
+  storageFolder = 'portfolio'
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadProgressText, setUploadProgressText] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [urlInputValue, setUrlInputValue] = useState('');
   const [previewUrl, setPreviewUrl] = useState<string | undefined>(currentImageUrl);
 
-  // Sync preview when prop changes
+  // Sync preview when currentImageUrl prop updates
   React.useEffect(() => {
     setPreviewUrl(currentImageUrl);
   }, [currentImageUrl]);
@@ -91,16 +101,30 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
     if (!file) return;
 
     try {
-      setIsProcessing(true);
+      setIsUploading(true);
       setErrorMessage(null);
-      const dataUrl = await processImageFile(file);
-      setPreviewUrl(dataUrl);
-      onImageChange(dataUrl);
+      setUploadProgressText('Optimizing image for web & mobile...');
+
+      // 1. Optimize image
+      const optimizedBlob = await optimizeImageForUpload(file);
+
+      // 2. Upload directly to Firebase Cloud Storage
+      setUploadProgressText('Uploading to Firebase Cloud Storage...');
+      const permanentStorageUrl = await uploadImageToFirebaseStorage(
+        optimizedBlob,
+        storageFolder,
+        file.name
+      );
+
+      // 3. Set permanent storage URL in preview and pass to CMS state
+      setPreviewUrl(permanentStorageUrl);
+      onImageChange(permanentStorageUrl);
+      setUploadProgressText('Uploaded to Firebase Storage!');
     } catch (err: any) {
-      setErrorMessage(err.message || 'Could not process selected image.');
+      console.error('Image upload failed:', err);
+      setErrorMessage(err.message || 'Could not upload photo to Firebase Storage. Please try again.');
     } finally {
-      setIsProcessing(false);
-      // Reset file input so re-selecting same file triggers change
+      setIsUploading(false);
       if (fileInputRef.current) {
         fileInputRef.current.value = '';
       }
@@ -157,11 +181,11 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
           className="text-[11px] font-semibold text-[#861B4D] hover:underline flex items-center gap-1 self-start sm:self-auto"
         >
           <LinkIcon className="w-3 h-3" />
-          <span>{showUrlInput ? 'Hide URL field' : 'Paste link instead'}</span>
+          <span>{showUrlInput ? 'Hide URL field' : 'Paste direct URL'}</span>
         </button>
       </div>
 
-      {/* Optional Advanced URL Input */}
+      {/* Optional Direct URL Input */}
       {showUrlInput && (
         <div className="flex items-center gap-2 pt-1">
           <input
@@ -205,8 +229,8 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-[#861B4D] text-[#FCF9F6] text-[9px] font-bold">
-                CMS Live
+              <div className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-md bg-[#861B4D] text-[#FCF9F6] text-[9px] font-bold flex items-center gap-1 shadow-xs">
+                <span>Stored</span>
               </div>
             </div>
 
@@ -214,10 +238,10 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
             <div className="space-y-2 flex-1 w-full">
               <div className="flex items-center gap-1.5 text-xs text-[#861B4D] font-bold">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>Image Active in CMS</span>
+                <span>Image Active in Firebase Storage</span>
               </div>
               <p className="text-[11px] text-[#7E6070] leading-snug">
-                This image will be displayed on the live public website for all visitors.
+                Permanently stored in Cloud Storage. Visible to all public visitors across all browsers and devices.
               </p>
 
               <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -225,18 +249,23 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
                 <button
                   type="button"
                   onClick={handleTriggerUpload}
-                  disabled={isProcessing}
+                  disabled={isUploading}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-[#861B4D] text-[#FCF9F6] hover:bg-[#6D143D] transition shadow-2xs active:scale-95 disabled:opacity-50"
                 >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isProcessing ? 'animate-spin' : ''}`} />
-                  <span>{isProcessing ? 'Processing...' : 'REPLACE IMAGE'}</span>
+                  {isUploading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  <span>{isUploading ? 'Uploading to Firebase...' : 'REPLACE IMAGE'}</span>
                 </button>
 
                 {/* Remove Image Button */}
                 <button
                   type="button"
                   onClick={handleRemove}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-50 border border-rose-200 transition active:scale-95"
+                  disabled={isUploading}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-white text-rose-700 hover:bg-rose-50 border border-rose-200 transition active:scale-95 disabled:opacity-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>REMOVE IMAGE</span>
@@ -245,7 +274,7 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
             </div>
           </div>
         ) : (
-          /* Empty State: Direct Upload Button */
+          /* Empty State: Direct Upload Button from Phone / Device */
           <div className="border-2 border-dashed border-[#F0C9D9] hover:border-[#861B4D]/50 rounded-2xl p-6 bg-[#FCF9F6] text-center transition flex flex-col items-center justify-center space-y-3">
             <div className="w-12 h-12 rounded-2xl bg-[#F8E5EC] text-[#861B4D] border border-[#F0C9D9] flex items-center justify-center shadow-2xs">
               <Camera className="w-6 h-6" />
@@ -254,7 +283,7 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
             <div className="space-y-1 max-w-sm">
               <p className="text-xs font-bold text-[#2D1522]">No Image Uploaded</p>
               <p className="text-[11px] text-[#7E6070] leading-relaxed">
-                Tap the button below to choose a photo from your phone gallery, camera, or computer file manager.
+                Tap the button below to choose a photo from your phone gallery, camera, or files. It will be uploaded directly to Firebase Cloud Storage.
               </p>
             </div>
 
@@ -262,12 +291,24 @@ export const ImageUploadControl: React.FC<ImageUploadControlProps> = ({
             <button
               type="button"
               onClick={handleTriggerUpload}
-              disabled={isProcessing}
+              disabled={isUploading}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#861B4D] text-[#FCF9F6] hover:bg-[#6D143D] shadow-md shadow-[#861B4D]/20 transition active:scale-95 disabled:opacity-50"
             >
-              <Upload className={`w-4 h-4 text-[#C9A24A] ${isProcessing ? 'animate-bounce' : ''}`} />
-              <span>{isProcessing ? 'Processing Image...' : 'UPLOAD IMAGE'}</span>
+              {isUploading ? (
+                <Loader2 className="w-4 h-4 text-[#C9A24A] animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4 text-[#C9A24A]" />
+              )}
+              <span>{isUploading ? 'Uploading to Firebase Storage...' : 'UPLOAD IMAGE'}</span>
             </button>
+          </div>
+        )}
+
+        {/* Upload status / progress */}
+        {isUploading && (
+          <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-amber-700 shrink-0" />
+            <span>{uploadProgressText}</span>
           </div>
         )}
 
