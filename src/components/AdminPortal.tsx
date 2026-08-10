@@ -1144,6 +1144,16 @@ export const AdminPortal: React.FC = () => {
                       </div>
                     </div>
 
+                    <ImageUploadControl
+                      label="Project Documentation Photo"
+                      description="Optional photograph documenting this community project initiative."
+                      currentImageUrl={newProj.imageUrls?.[0] || ''}
+                      onImageChange={(url) => setNewProj({ ...newProj, imageUrls: url ? [url] : [] })}
+                      aspectRatio="landscape"
+                      idPrefix="new-project"
+                      storageFolder="projects"
+                    />
+
                     <button
                       onClick={async () => {
                         if (!newProj.title) {
@@ -1164,7 +1174,7 @@ export const AdminPortal: React.FC = () => {
                           isPublished: true
                         });
                       }}
-                      className="px-4 py-2 bg-[#861B4D] hover:bg-[#6D143D] text-white font-bold rounded-xl shadow-xs"
+                      className="px-4 py-2 bg-[#861B4D] hover:bg-[#6D143D] text-white font-bold rounded-xl shadow-xs cursor-pointer"
                     >
                       Publish Project
                     </button>

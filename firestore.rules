@@ -7,7 +7,13 @@ service cloud.firestore {
       allow write: if true;
     }
 
-    // Public contact inquiries submission
+    // Durable media documents collection for CMS photographs (< 1MB)
+    match /portfolio_media/{mediaId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // Public contact inquiries submission & management
     match /inquiries/{inquiryId} {
       allow create: if true;
       allow read, update, delete: if true;
