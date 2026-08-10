@@ -32,6 +32,8 @@ interface ToastInfo {
 
 interface PortfolioContextType {
   data: PortfolioData;
+  isInitialized: boolean;
+  initError: string | null;
   isLoading: boolean;
   isSaving: boolean;
   firebaseStatus: 'connected' | 'syncing' | 'error' | 'initialized';
@@ -105,6 +107,8 @@ const PortfolioContext = createContext<PortfolioContextType | undefined>(undefin
 export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   // Authoritative data state initialized from static blueprint, dynamically hydrated by Firestore
   const [data, setData] = useState<PortfolioData>(INITIAL_PORTFOLIO_DATA);
+  const [isInitialized, setIsInitialized] = useState<boolean>(false);
+  const [initError, setInitError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [firebaseStatus, setFirebaseStatus] = useState<'connected' | 'syncing' | 'error' | 'initialized'>('syncing');
@@ -135,109 +139,147 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
   }, []);
 
   /**
+   * Helper to safely merge Firestore data with initial schema guarantees.
+   */
+  const mergePortfolioSchema = useCallback((firestoreData: any): PortfolioData => {
+    return {
+      ...INITIAL_PORTFOLIO_DATA,
+      ...firestoreData,
+      profile: { ...INITIAL_PORTFOLIO_DATA.profile, ...(firestoreData?.profile || {}) },
+      purposes: firestoreData?.purposes || INITIAL_PORTFOLIO_DATA.purposes,
+      communityService: { ...INITIAL_PORTFOLIO_DATA.communityService, ...(firestoreData?.communityService || {}) },
+      education: firestoreData?.education || [],
+      skillCategories: firestoreData?.skillCategories || INITIAL_PORTFOLIO_DATA.skillCategories,
+      experience: firestoreData?.experience || [],
+      projects: firestoreData?.projects || [],
+      professionalDevelopment: firestoreData?.professionalDevelopment || [],
+      achievements: firestoreData?.achievements || [],
+      gallery: firestoreData?.gallery || [],
+      inquiries: firestoreData?.inquiries || [],
+      settings: { ...INITIAL_PORTFOLIO_DATA.settings, ...(firestoreData?.settings || {}) }
+    };
+  }, []);
+
+  /**
    * Primary Data Synchronization Flow:
    * 1. Subscribes to Firestore collection `portfolio_content`, doc `published` via real-time `onSnapshot`.
-   * 2. When data is received from Firebase, immediately updates state.
-   * 3. If Firestore is empty (first initialization), seeds the Firestore document so all future visitors read from Firebase.
+   * 2. Direct getDoc query concurrent check for fastest initial paint of authoritative data.
+   * 3. Authoritative data is validated and set BEFORE isInitialized becomes true.
    */
   useEffect(() => {
     let isSubscribed = true;
     setIsLoading(true);
     setFirebaseStatus('syncing');
 
-    // Subscribe to Firestore in real-time
+    const handleAuthoritativeData = (rawDoc: any) => {
+      if (!isSubscribed) return;
+      if (rawDoc) {
+        const validated = mergePortfolioSchema(rawDoc);
+        setData(validated);
+        setFirebaseStatus('connected');
+        setLastSyncedAt(new Date().toLocaleTimeString());
+        setIsInitialized(true);
+        setIsLoading(false);
+        setInitError(null);
+      }
+    };
+
+    // 1. Subscribe to Firestore in real-time
     const unsubscribe = subscribeToPortfolioFromFirestore(
       (firestoreData) => {
-        if (!isSubscribed) return;
-        if (firestoreData) {
-          // Merge safely with initial structure to ensure zero missing keys
-          setData({
-            ...INITIAL_PORTFOLIO_DATA,
-            ...firestoreData,
-            profile: { ...INITIAL_PORTFOLIO_DATA.profile, ...(firestoreData.profile || {}) },
-            purposes: firestoreData.purposes || INITIAL_PORTFOLIO_DATA.purposes,
-            communityService: { ...INITIAL_PORTFOLIO_DATA.communityService, ...(firestoreData.communityService || {}) },
-            education: firestoreData.education || [],
-            skillCategories: firestoreData.skillCategories || INITIAL_PORTFOLIO_DATA.skillCategories,
-            experience: firestoreData.experience || [],
-            projects: firestoreData.projects || [],
-            professionalDevelopment: firestoreData.professionalDevelopment || [],
-            achievements: firestoreData.achievements || [],
-            gallery: firestoreData.gallery || [],
-            inquiries: firestoreData.inquiries || [],
-            settings: { ...INITIAL_PORTFOLIO_DATA.settings, ...(firestoreData.settings || {}) }
-          });
-          setFirebaseStatus('connected');
-          setLastSyncedAt(new Date().toLocaleTimeString());
-          setIsLoading(false);
-        }
+        handleAuthoritativeData(firestoreData);
       },
       async (error) => {
-        console.warn('Firestore subscription notice, checking direct fetch / seed:', error);
-        // If document doesn't exist yet, attempt to fetch or initialize
+        console.warn('[PortfolioContext] Firestore subscription notice:', error);
         try {
           const directData = await getPortfolioFromFirestore();
           if (directData && isSubscribed) {
-            setData(directData);
-            setFirebaseStatus('connected');
-            setLastSyncedAt(new Date().toLocaleTimeString());
+            handleAuthoritativeData(directData);
           } else if (isSubscribed) {
             // First time initialization: seed Firestore with initial data
             await savePortfolioToFirestore(INITIAL_PORTFOLIO_DATA);
-            setFirebaseStatus('connected');
-            setLastSyncedAt(new Date().toLocaleTimeString());
+            handleAuthoritativeData(INITIAL_PORTFOLIO_DATA);
           }
-        } catch (initErr) {
-          console.error('Firestore init error:', initErr);
-          setFirebaseStatus('error');
-        } finally {
-          if (isSubscribed) setIsLoading(false);
+        } catch (initErr: any) {
+          console.error('[PortfolioContext] Firestore init error:', initErr);
+          // Try /api/portfolio as network backup if custom server is active
+          try {
+            const res = await fetch('/api/portfolio');
+            if (res.ok) {
+              const apiData = await res.json();
+              if (isSubscribed && apiData) {
+                handleAuthoritativeData(apiData);
+                return;
+              }
+            }
+          } catch {}
+
+          if (isSubscribed) {
+            setFirebaseStatus('error');
+            setInitError('Unable to connect to published portfolio. Please check your internet connection.');
+            setIsLoading(false);
+          }
         }
       }
     );
 
-    // Initial check in case onSnapshot takes a moment to trigger first snapshot
+    // 2. Immediate direct fetch to initialize as quickly as possible
     getPortfolioFromFirestore()
       .then(async (docData) => {
         if (!isSubscribed) return;
         if (docData) {
-          setData(docData);
-          setFirebaseStatus('connected');
-          setLastSyncedAt(new Date().toLocaleTimeString());
-          setIsLoading(false);
+          handleAuthoritativeData(docData);
         } else {
-          // Empty in Firestore -> seed initial data
+          // Empty in Firestore -> seed initial data and set initialized
           await savePortfolioToFirestore(INITIAL_PORTFOLIO_DATA);
-          setFirebaseStatus('connected');
-          setLastSyncedAt(new Date().toLocaleTimeString());
-          setIsLoading(false);
+          handleAuthoritativeData(INITIAL_PORTFOLIO_DATA);
         }
       })
-      .catch((err) => {
-        console.warn('Initial direct Firestore fetch notice:', err);
-        setIsLoading(false);
+      .catch(async (err) => {
+        console.warn('[PortfolioContext] Initial direct fetch notice:', err);
+        try {
+          const res = await fetch('/api/portfolio');
+          if (res.ok) {
+            const apiData = await res.json();
+            if (isSubscribed && apiData) {
+              handleAuthoritativeData(apiData);
+            }
+          }
+        } catch {}
       });
 
     return () => {
       isSubscribed = false;
       unsubscribe();
     };
-  }, []);
+  }, [mergePortfolioSchema]);
 
   // Manual refresh function
   const refreshData = async () => {
     try {
       setIsLoading(true);
+      setInitError(null);
       const firestoreData = await getPortfolioFromFirestore();
       if (firestoreData) {
-        setData(firestoreData);
+        const validated = mergePortfolioSchema(firestoreData);
+        setData(validated);
         setFirebaseStatus('connected');
         setLastSyncedAt(new Date().toLocaleTimeString());
+        setIsInitialized(true);
         showToast('Synced latest data from Firebase Firestore.', 'info');
+      } else {
+        const res = await fetch('/api/portfolio');
+        if (res.ok) {
+          const apiData = await res.json();
+          const validated = mergePortfolioSchema(apiData);
+          setData(validated);
+          setIsInitialized(true);
+        }
       }
     } catch (err: any) {
       console.error('Refresh error:', err);
       showToast('Could not refresh from Firebase.', 'error');
+      setInitError('Could not reconnect to Firebase. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -671,6 +713,8 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
     <PortfolioContext.Provider
       value={{
         data,
+        isInitialized,
+        initError,
         isLoading,
         isSaving,
         firebaseStatus,
