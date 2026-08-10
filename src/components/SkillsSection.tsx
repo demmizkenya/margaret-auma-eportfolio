@@ -1,23 +1,9 @@
 import React from 'react';
 import { usePortfolio } from '../context/PortfolioContext';
-import { CheckCircle, ShieldCheck, Heart, Sparkles, HandHeart, Award } from 'lucide-react';
+import { CheckCircle, ShieldCheck } from 'lucide-react';
 
 export const SkillsSection: React.FC = () => {
   const { data, setIsAdminModalOpen, isAdminAuthenticated } = usePortfolio();
-
-  const getCategoryIcon = (iconName: string) => {
-    switch (iconName) {
-      case 'Sparkles':
-        return <Sparkles className="w-5 h-5" />;
-      case 'Heart':
-        return <Heart className="w-5 h-5" />;
-      case 'ShieldCheck':
-        return <ShieldCheck className="w-5 h-5" />;
-      case 'HandHeart':
-      default:
-        return <HandHeart className="w-5 h-5" />;
-    }
-  };
 
   return (
     <section id="skills" className="py-24 bg-[#FCF9F6] border-b border-[#F0C9D9]/80">
@@ -43,20 +29,17 @@ export const SkillsSection: React.FC = () => {
               key={category.id}
               className="bg-white rounded-3xl p-6 sm:p-8 border border-[#F0C9D9] shadow-sm hover:shadow-md transition-shadow duration-200 space-y-6 flex flex-col justify-between"
             >
-              <div className="space-y-4">
-                {/* Category Header */}
-                <div className="flex items-center gap-3.5 pb-4 border-b border-[#F0C9D9]/70">
-                  <div className="w-11 h-11 rounded-2xl bg-[#F8E5EC] text-[#861B4D] border border-[#F0C9D9] flex items-center justify-center font-bold shrink-0">
-                    {getCategoryIcon(category.iconName)}
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-serif font-bold text-[#2D1522]">
-                      {category.title}
-                    </h3>
-                    <p className="text-xs text-[#7E6070] line-clamp-1">
+              <div className="space-y-5">
+                {/* Category Header - Clean Text-First Editorial Layout */}
+                <div className="pb-5 border-b border-[#F0C9D9]/80 space-y-1.5">
+                  <h3 className="text-xl sm:text-2xl font-serif font-bold text-[#2D1522] tracking-tight">
+                    {category.title}
+                  </h3>
+                  {category.description && (
+                    <p className="text-sm text-[#4A2E3D] leading-relaxed font-normal">
                       {category.description}
                     </p>
-                  </div>
+                  )}
                 </div>
 
                 {/* Skills Badges and Details */}
@@ -64,19 +47,19 @@ export const SkillsSection: React.FC = () => {
                   {category.skills.map((skill) => (
                     <div
                       key={skill.id}
-                      className="p-3.5 rounded-2xl bg-[#FCF9F6] hover:bg-[#F8E5EC]/60 border border-[#F0C9D9] transition space-y-1"
+                      className="p-3.5 sm:p-4 rounded-2xl bg-[#FCF9F6] hover:bg-[#F8E5EC]/50 border border-[#F0C9D9] transition-colors duration-150 space-y-1.5"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-sm font-bold text-[#2D1522] flex items-center gap-2">
-                          <span className="w-2 h-2 rounded-full bg-[#861B4D]" />
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-sm sm:text-base font-bold text-[#2D1522] flex items-center gap-2.5">
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#861B4D] shrink-0" />
                           {skill.name}
                         </span>
-                        <span className="px-2 py-0.5 rounded-full bg-[#F8E5EC] text-[#861B4D] border border-[#F0C9D9] text-[10px] font-bold">
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#F8E5EC] text-[#861B4D] border border-[#F0C9D9] text-[10px] font-bold uppercase tracking-wider shrink-0">
                           Verified
                         </span>
                       </div>
                       {skill.description && (
-                        <p className="text-xs text-[#4A2E3D] pl-4 leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#4A2E3D] pl-4 leading-relaxed font-normal">
                           {skill.description}
                         </p>
                       )}
