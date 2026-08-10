@@ -11,9 +11,17 @@ const PORT = 3000;
 app.use(express.json({ limit: '25mb' }));
 app.use(express.urlencoded({ extended: true, limit: '25mb' }));
 
-// Database directory & file path
+// Database & Upload directories
 const DATA_DIR = path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'portfolio_db.json');
+const UPLOADS_DIR = path.join(process.cwd(), 'uploads');
+
+if (!fs.existsSync(UPLOADS_DIR)) {
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+}
+
+// Serve uploaded files statically
+app.use('/uploads', express.static(UPLOADS_DIR));
 
 // In-memory cache
 let portfolioData = JSON.parse(JSON.stringify(INITIAL_PORTFOLIO_DATA));
@@ -214,6 +222,62 @@ app.get('/api/export', (req, res) => {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Content-Disposition', `attachment; filename=margaret_auma_portfolio_backup_${Date.now()}.json`);
   res.send(JSON.stringify(portfolioData, null, 2));
+});
+
+// Direct Image Upload Handler (Handles mobile camera photos, gallery uploads, and base64 payloads)
+app.post('/api/upload-image', (req, res) => {
+  try {
+    const { imageBase64, fileName, folder = 'portfolio' } = req.body;
+
+    if (!imageBase64 || typeof imageBase64 !== 'string') {
+      return res.status(400).json({ error: 'Valid imageBase64 string is required' });
+    }
+
+    // Extract mime type and clean base64 data
+    const matches = imageBase64.match(/^data:([A-Za-z-+/]+);base64,(.+)$/);
+    let buffer: Buffer;
+    let extension = 'jpg';
+
+    if (matches && matches.length === 3) {
+      const mimeType = matches[1];
+      if (mimeType.includes('png')) extension = 'png';
+      else if (mimeType.includes('webp')) extension = 'webp';
+      else if (mimeType.includes('gif')) extension = 'gif';
+      else if (mimeType.includes('svg')) extension = 'svg';
+      else extension = 'jpg';
+      buffer = Buffer.from(matches[2], 'base64');
+    } else {
+      buffer = Buffer.from(imageBase64, 'base64');
+    }
+
+    if (buffer.length === 0) {
+      return res.status(400).json({ error: 'Image buffer cannot be empty.' });
+    }
+
+    const timestamp = Date.now();
+    const safeBaseName = (fileName || 'photo')
+      .toLowerCase()
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-z0-9_-]/g, '_');
+    
+    const uniqueFileName = `${folder}_${timestamp}_${safeBaseName}.${extension}`;
+    const destinationPath = path.join(UPLOADS_DIR, uniqueFileName);
+
+    fs.writeFileSync(destinationPath, buffer);
+    console.log(`Saved uploaded image to: ${destinationPath} (${buffer.length} bytes)`);
+
+    const publicUrl = `/uploads/${uniqueFileName}`;
+    res.status(200).json({
+      success: true,
+      url: publicUrl,
+      fileName: uniqueFileName,
+      size: buffer.length,
+      uploadedAt: new Date().toISOString()
+    });
+  } catch (err: any) {
+    console.error('Server upload error:', err);
+    res.status(500).json({ error: err.message || 'Failed to process image upload.' });
+  }
 });
 
 // Upload Gallery/Profile Image
