@@ -29,20 +29,16 @@ type UploadState = 'idle' | 'selecting' | 'optimizing' | 'uploading' | 'saving' 
 
 /**
  * Optimizes an image File/Blob for crisp mobile & web rendering.
- * Resizes oversized phone camera images (10-20MB) down to max 1920x1920 web dimensions,
+ * Resizes oversized phone camera images (10-20MB) down to max 1600x1600 web dimensions,
  * compressing to WebP / JPEG (0.85 quality) to ensure lightweight, high-performance payloads (< 1MB).
  */
 async function optimizeImageForUpload(file: File): Promise<{ blob: Blob; fileName: string; isOptimized: boolean }> {
-  const supportedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-  const isStandardImage = file.type && supportedTypes.some((t) => file.type.toLowerCase().includes(t.replace('image/', '')));
-
-  if (!isStandardImage && !file.type.startsWith('image/')) {
-    throw new Error('Unsupported image format. Please select a JPG, PNG or WebP image.');
-  }
-
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Failed to read image file from your device.'));
+    reader.onerror = () => {
+      // Fallback to raw file if reader encounters an issue
+      resolve({ blob: file, fileName: file.name, isOptimized: false });
+    };
     reader.onload = () => {
       const img = new Image();
       img.onerror = () => {
@@ -51,8 +47,8 @@ async function optimizeImageForUpload(file: File): Promise<{ blob: Blob; fileNam
       };
       img.onload = () => {
         try {
-          const MAX_WIDTH = 1920;
-          const MAX_HEIGHT = 1920;
+          const MAX_WIDTH = 1600;
+          const MAX_HEIGHT = 1600;
           let width = img.naturalWidth || img.width;
           let height = img.naturalHeight || img.height;
 

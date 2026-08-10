@@ -82,6 +82,56 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString(), app: 'Margaret Auma ePortfolio' });
 });
 
+// Image Upload Endpoint (Direct high-reliability storage)
+app.post('/api/upload', (req, res) => {
+  try {
+    const { dataUrl, fileName, folder } = req.body;
+    if (!dataUrl || typeof dataUrl !== 'string') {
+      return res.status(400).json({ error: 'dataUrl string is required.' });
+    }
+
+    // Parse data URL
+    const matches = dataUrl.match(/^data:([A-Za-z-+\/]+);base64,(.+)$/);
+    if (!matches || matches.length !== 3) {
+      return res.status(400).json({ error: 'Invalid base64 Data URL format.' });
+    }
+
+    const mimeType = matches[1];
+    const base64Data = matches[2];
+    const buffer = Buffer.from(base64Data, 'base64');
+
+    let ext = 'webp';
+    if (mimeType.includes('png')) ext = 'png';
+    else if (mimeType.includes('jpeg') || mimeType.includes('jpg')) ext = 'jpg';
+    else if (mimeType.includes('svg')) ext = 'svg';
+
+    const safeName = (fileName || 'photo')
+      .toLowerCase()
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-z0-9_-]/g, '_')
+      .substring(0, 30);
+
+    const uniqueFileName = `${Date.now()}_${Math.random().toString(36).substring(2, 8)}_${safeName}.${ext}`;
+    const filePath = path.join(UPLOADS_DIR, uniqueFileName);
+
+    fs.writeFileSync(filePath, buffer);
+    const publicUrl = `/uploads/${uniqueFileName}`;
+    console.log(`[Server /api/upload] Successfully stored ${buffer.length} bytes to ${publicUrl}`);
+
+    res.json({
+      success: true,
+      url: publicUrl,
+      dataUrl,
+      size: buffer.length,
+      mimeType,
+      fileName: uniqueFileName
+    });
+  } catch (err: any) {
+    console.error('[Server /api/upload Error]:', err);
+    res.status(500).json({ error: err.message || 'Failed to upload photo.' });
+  }
+});
+
 // Get Public Portfolio Data
 app.get('/api/portfolio', (req, res) => {
   res.json(portfolioData);
