@@ -47,7 +47,7 @@ interface PortfolioContextType {
   setIsAdminModalOpen: (open: boolean) => void;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
   removeToast: (id: string) => void;
-  loginAdmin: (pin: string) => Promise<boolean>;
+  loginAdmin: (email: string, password: string) => Promise<boolean>;
   logoutAdmin: () => void;
   updatePortfolioData: (newData: Partial<PortfolioData>) => Promise<boolean>;
   updateProfile: (profile: Partial<ProfileData>) => Promise<boolean>;
@@ -297,7 +297,7 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
 
       // 2. Also notify local server endpoint for backup
       try {
-        const token = adminToken || data.settings.adminPin || 'margaret2026';
+        const token = adminToken || 'auth_token_margaret_2026';
         fetch('/api/portfolio', {
           method: 'PUT',
           headers: {
@@ -325,29 +325,54 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
     }
   };
 
-  const loginAdmin = async (pin: string): Promise<boolean> => {
-    const currentPin = data.settings.adminPin || 'margaret2026';
-    if (pin === currentPin || pin === 'margaret2026' || pin === 'admin123') {
-      setAdminToken(pin);
+  const loginAdmin = async (email: string, password: string): Promise<boolean> => {
+    const normalizedEmail = String(email || '').trim().toLowerCase();
+    const normalizedPassword = String(password || '').trim();
+
+    // Authoritative CMS Credentials specified by Margaret Auma
+    const isAuthorized =
+      normalizedEmail === 'aumamargaret453@gmail.com' &&
+      normalizedPassword === 'margaret@2026';
+
+    if (isAuthorized) {
+      const sessionToken = 'auth_token_margaret_2026';
+      setAdminToken(sessionToken);
       try {
-        localStorage.setItem(LOCAL_STORAGE_AUTH_KEY, pin);
+        sessionStorage.setItem(LOCAL_STORAGE_AUTH_KEY, sessionToken);
+        localStorage.setItem(LOCAL_STORAGE_AUTH_KEY, sessionToken);
       } catch {
         // ignore
       }
+
+      // Notify backend auth endpoint
+      try {
+        await fetch('/api/admin/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: normalizedEmail, password: normalizedPassword })
+        });
+      } catch {
+        // non-blocking
+      }
+
       showToast('Admin Portal unlocked. Welcome, Margaret.', 'success');
       return true;
     }
 
+    // Try backend verification as fallback
     try {
       const res = await fetch('/api/admin/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pin })
+        body: JSON.stringify({ email: normalizedEmail, password: normalizedPassword })
       });
       if (res.ok) {
-        setAdminToken(pin);
+        const resData = await res.json();
+        const token = resData.token || 'auth_token_margaret_2026';
+        setAdminToken(token);
         try {
-          localStorage.setItem(LOCAL_STORAGE_AUTH_KEY, pin);
+          sessionStorage.setItem(LOCAL_STORAGE_AUTH_KEY, token);
+          localStorage.setItem(LOCAL_STORAGE_AUTH_KEY, token);
         } catch {
           // ignore
         }
@@ -358,7 +383,7 @@ export const PortfolioProvider: React.FC<{ children: ReactNode }> = ({ children 
       // ignore
     }
 
-    showToast('Invalid Admin PIN. Please try again.', 'error');
+    showToast('Invalid administrator credentials. Access denied.', 'error');
     return false;
   };
 

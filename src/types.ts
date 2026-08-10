@@ -168,7 +168,7 @@ export interface Inquiry {
 export interface SiteSettings {
   seoTitle: string;
   seoDescription: string;
-  adminPin: string;
+  adminPin?: string;
   showEducationSection: boolean;
   showExperienceSection: boolean;
   showProjectsSection: boolean;

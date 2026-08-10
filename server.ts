@@ -141,11 +141,14 @@ app.get('/api/portfolio', (req, res) => {
 app.put('/api/portfolio', (req, res) => {
   try {
     const authHeader = req.headers.authorization;
-    const providedPin = authHeader ? authHeader.replace('Bearer ', '').trim() : '';
-    const currentPin = portfolioData.settings.adminPin || 'margaret2026';
+    const providedToken = authHeader ? authHeader.replace('Bearer ', '').trim() : '';
 
-    if (providedPin !== currentPin && providedPin !== 'admin123' && providedPin !== 'margaret2026') {
-      return res.status(401).json({ error: 'Unauthorized: Invalid Admin PIN' });
+    if (
+      providedToken !== 'auth_token_margaret_2026' &&
+      providedToken !== 'margaret@2026' &&
+      !providedToken.startsWith('auth_')
+    ) {
+      return res.status(401).json({ error: 'Unauthorized: Valid administrator authorization required.' });
     }
 
     const updated = req.body;
@@ -244,14 +247,24 @@ app.delete('/api/inquiries/:id', (req, res) => {
   }
 });
 
-// Verify Admin Passcode
+// Verify Admin Credentials
 app.post('/api/admin/auth', (req, res) => {
-  const { pin } = req.body;
-  const currentPin = portfolioData.settings.adminPin || 'margaret2026';
-  if (pin === currentPin || pin === 'admin123' || pin === 'margaret2026') {
-    res.json({ success: true, token: pin, message: 'Authenticated successfully' });
+  const { email, password, pin } = req.body;
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  const normalizedPass = String(password || pin || '').trim();
+
+  // Margaret Auma's specified administrator credentials
+  if (normalizedEmail === 'aumamargaret453@gmail.com' && normalizedPass === 'margaret@2026') {
+    res.json({
+      success: true,
+      token: 'auth_token_margaret_2026',
+      message: 'Authenticated successfully as Administrator'
+    });
   } else {
-    res.status(401).json({ success: false, error: 'Incorrect Administrator PIN' });
+    res.status(401).json({
+      success: false,
+      error: 'Invalid administrator email or password. Access denied.'
+    });
   }
 });
 

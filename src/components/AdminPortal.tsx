@@ -76,7 +76,11 @@ export const AdminPortal: React.FC = () => {
     showToast
   } = usePortfolio();
 
-  const [enteredPin, setEnteredPin] = useState('');
+  const [enteredEmail, setEnteredEmail] = useState('');
+  const [enteredPassword, setEnteredPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('overview');
   const [localSaving, setLocalSaving] = useState(false);
 
@@ -150,8 +154,21 @@ export const AdminPortal: React.FC = () => {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    await loginAdmin(enteredPin);
-    setEnteredPin('');
+    setLoginError(null);
+    if (!enteredEmail.trim() || !enteredPassword) {
+      setLoginError('Please enter both administrator email and password.');
+      return;
+    }
+    setIsLoggingIn(true);
+    const success = await loginAdmin(enteredEmail, enteredPassword);
+    setIsLoggingIn(false);
+    if (success) {
+      setEnteredEmail('');
+      setEnteredPassword('');
+      setLoginError(null);
+    } else {
+      setLoginError('Invalid administrator email or password. Access denied.');
+    }
   };
 
   const handleSaveProfile = async () => {
@@ -309,39 +326,92 @@ export const AdminPortal: React.FC = () => {
 
             <div className="space-y-1">
               <h3 className="text-2xl font-serif font-bold text-[#2D1522]">
-                Admin Authentication
+                Administrator CMS Portal
               </h3>
               <p className="text-xs sm:text-sm text-[#4A2E3D]">
-                Please enter the administrator passcode to access protected CMS editing and inquiry records.
+                Enter authorized administrator credentials to manage portfolio content, media, and community inquiries.
               </p>
             </div>
+
+            {loginError && (
+              <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2.5 text-left">
+                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                <span>{loginError}</span>
+              </div>
+            )}
 
             <form onSubmit={handleLogin} className="space-y-4 text-left">
               <div>
                 <label className="block text-xs font-bold text-[#2D1522] uppercase tracking-wider mb-1.5">
-                  Administrator PIN
+                  Administrator Email
                 </label>
                 <input
-                  type="password"
-                  placeholder="Enter PIN (e.g. margaret2026)"
-                  value={enteredPin}
-                  onChange={(e) => setEnteredPin(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl border border-[#F0C9D9] focus:border-[#861B4D] focus:ring-2 focus:ring-[#861B4D]/20 text-sm outline-none transition"
+                  type="email"
+                  placeholder="Enter administrator email"
+                  value={enteredEmail}
+                  onChange={(e) => {
+                    setEnteredEmail(e.target.value);
+                    if (loginError) setLoginError(null);
+                  }}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  required
+                  className="w-full px-4 py-3 rounded-xl border border-[#F0C9D9] focus:border-[#861B4D] focus:ring-2 focus:ring-[#861B4D]/20 text-sm outline-none transition bg-white"
                   autoFocus
                 />
               </div>
 
+              <div>
+                <label className="block text-xs font-bold text-[#2D1522] uppercase tracking-wider mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Enter password"
+                    value={enteredPassword}
+                    onChange={(e) => {
+                      setEnteredPassword(e.target.value);
+                      if (loginError) setLoginError(null);
+                    }}
+                    autoComplete="current-password"
+                    required
+                    className="w-full px-4 py-3 pr-11 rounded-xl border border-[#F0C9D9] focus:border-[#861B4D] focus:ring-2 focus:ring-[#861B4D]/20 text-sm outline-none transition bg-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#7E6070] hover:text-[#2D1522] p-1 transition"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl font-bold text-sm text-[#FCF9F6] bg-[#861B4D] hover:bg-[#6D143D] transition shadow-sm"
+                disabled={isLoggingIn}
+                className="w-full py-3.5 rounded-xl font-bold text-sm text-[#FCF9F6] bg-[#861B4D] hover:bg-[#6D143D] transition shadow-sm active:scale-[0.99] disabled:opacity-70 flex items-center justify-center gap-2"
               >
-                Unlock Administrator CMS
+                {isLoggingIn ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin text-white" />
+                    <span>Authenticating...</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4 text-[#C9A24A]" />
+                    <span>Log In to Administrator CMS</span>
+                  </>
+                )}
               </button>
-
-              <div className="p-3 bg-[#FCF9F6] rounded-xl border border-[#F0C9D9] text-xs text-[#4A2E3D] text-center">
-                Default PIN: <code className="font-mono text-[#861B4D] font-bold">margaret2026</code> (configurable in CMS settings)
-              </div>
             </form>
+
+            <div className="pt-2 text-[11px] text-[#7E6070]">
+              <p>Protected administrative gateway. Unauthorized access is strictly restricted.</p>
+            </div>
           </div>
         ) : (
           /* Logged In Full CMS Interface */
@@ -1378,14 +1448,14 @@ export const AdminPortal: React.FC = () => {
                   </div>
 
                   <div className="space-y-4 text-xs">
-                    <div>
-                      <label className="block font-bold text-[#2D1522] uppercase mb-1">Administrator PIN</label>
-                      <input
-                        type="text"
-                        value={editSettings.adminPin}
-                        onChange={(e) => setEditSettings({ ...editSettings, adminPin: e.target.value })}
-                        className="w-full sm:w-64 px-3.5 py-2.5 rounded-xl border border-[#F0C9D9] bg-white text-sm outline-none"
-                      />
+                    <div className="p-4 rounded-2xl bg-[#FCF9F6] border border-[#F0C9D9] space-y-2">
+                      <div className="flex items-center gap-2 text-[#861B4D] font-bold text-sm">
+                        <Lock className="w-4 h-4" />
+                        <span>Administrator Security Profile</span>
+                      </div>
+                      <p className="text-xs text-[#4A2E3D] leading-relaxed">
+                        CMS access is secured via email and password authentication (<span className="font-semibold text-[#2D1522]">aumamargaret453@gmail.com</span>). Credentials are protected and never exposed to public visitors.
+                      </p>
                     </div>
 
                     <div className="pt-4 border-t border-[#F0C9D9] space-y-3">

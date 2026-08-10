@@ -237,7 +237,6 @@ export const INITIAL_PORTFOLIO_DATA: PortfolioData = {
   settings: {
     seoTitle: "Margaret Auma | Community Health Service ePortfolio",
     seoDescription: "Official professional ePortfolio for Margaret Auma - Dedicated to community health service, health education, patient guidance, and community impact in Ebubayi, Vihiga County, Kenya.",
-    adminPin: "margaret2026",
     showEducationSection: false, // Hidden until verified content is entered via CMS
     showExperienceSection: false, // Hidden until verified content is entered via CMS
     showProjectsSection: false, // Hidden until verified content is entered via CMS
